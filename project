@@ -1,0 +1,260 @@
+
+from datetime import datetime,timedelta
+import random
+
+def error_check(first_name,last_name):
+    valid=True
+    invalid=False
+    if first_name[0].isupper() and first_name.isalpha() and first_name[1:].islower() and last_name[0].isupper() and last_name.isalpha() and last_name[1:].islower():
+        return valid
+    else:
+        return invalid
+    
+def add_student():
+    while True:
+        print("Names should contain only letters and start with capital letters.")
+        first_name=input("Enter the first name of the student:\n")
+        last_name=input("Enter the last name of the student:\n")
+        if error_check(first_name,last_name): break
+    email=(f"{first_name}.{last_name}@lut.fi")
+    with open('students.txt','r') as f:
+        dup_check=f.read()    
+    while True:
+        id_produce=random.randint(10000,99999)
+        student_id=str(id_produce)               
+        if student_id not in dup_check:break
+    now=datetime.now()
+    study_year=now.year
+                        
+    while True:
+        print("""Select student's major:
+CE: Computional Engineering
+EE: Electrical Engineering
+ET: Energy Technology
+ME: Mechanical Engineering
+SE: Software Engineering
+What is your selection?""")
+        major_selection=input()
+        if major_selection==("CE") or major_selection==("EE") or major_selection==("ET") or major_selection==("ME") or major_selection==("SE"):
+            break
+        else:
+            print("Please try again. The major you typed in does not occur in the system.")
+    input_string=f"{student_id},{first_name},{last_name},{study_year},{major_selection},{email.lower()}\n"
+    with open('students.txt','a') as f:
+        f.write(input_string)
+    print("Student added successfully!")
+                                                                                            
+def search_student_information():
+    d=0
+    while True:
+        rel_name=input("Give at least 3 charaters of the student first or last name:\n")
+        if len(rel_name) >= 3:
+            break
+    with open('students.txt','r') as f:
+        for l in f:
+            student_list=l.split(",")
+            if rel_name in student_list[1] or rel_name in student_list[2]:
+                if d==0:
+                    print("Matching students:")
+                print(f"ID: {student_list[0]}, First name: {student_list[1]}, Last name: {student_list[2]}")
+                d+=1
+    if d==0:
+        print("No student has been found.")
+def search_course_information():
+    while True:
+        rel_name=input("Give at least 3 characters of the name of the course or the teacher:\n")
+        if len(rel_name) >= 3:
+            break
+    with open ("courses.txt",'r') as f:
+        for l in f:
+            courses_list=l.split(",")
+            for i in range (len(courses_list)):
+                if rel_name in courses_list[i]:
+                    teacher=''
+                    for j in range(3,len(courses_list)):
+                        if j != len(courses_list)-1:
+                            teacher+=courses_list[j]+","
+                        elif j == len(courses_list)-1:
+                            teacher+=courses_list[j]
+                        
+                    print(f"ID: {courses_list[0]}, Name: {courses_list[1]}, Teacher: {teacher}", end="")
+def add_course():
+    while True:
+        course_id=input("Give the course ID:\n")
+        with open("courses.txt","r") as f:
+            if course_id in f.read():
+                break
+    while True:
+        stu_id=input("Give the student ID:\n")
+        with open('students.txt',"r") as f:
+            if stu_id in f.read():
+                break
+    try:
+        grade_input=int(input("Give the grade:\n"))
+        if grade_input < 1 or grade_input > 5:
+            print("Grade is not a correct grade")
+            return
+            
+    except:
+         print("Grade is not a correct grade.")
+         return
+    check=False    
+    with open('passed.txt','r') as f:
+        new_data=f.read()
+    with open('passed.txt','r') as f:
+        for l in f:
+            if stu_id in l and course_id in l:
+                check=True
+                p_list=l.split(",")
+                if grade_input < int(p_list[3]):
+                    print(f"Student has passed this course earlier with grade {p_list[3]}")
+                    return
+                try:
+                    d_input=input("Enter a date (DD/MM/YYYY):\n")
+                    format="%d/%m/%Y"
+                    dt=datetime.strptime(d_input,format)
+                except:
+                    print("Invalid date format. Use DD/MM/YYYY. Try again!")
+                    return
+                today=datetime.now()
+                day_gap=today-dt
+                if day_gap.days > 30:
+                    print('Input date is older than 30 days. Contact "opinto".')
+                    return
+                if day_gap.days < 0:
+                    print("Input date is later than today. Try again!")
+                    return
+                new_data=new_data.replace(l,'')
+                new_data+=f"{course_id},{stu_id},{d_input},{grade_input}\n"                                      
+                
+        if not check:
+            try:
+                d_input=input("Enter a date (DD/MM/YYYY):\n")
+                format="%d/%m/%Y"
+                dt=datetime.strptime(d_input,format)
+            except:
+                print("Invalid date format. Use DD/MM/YYYY. Try again!")
+                return
+            today=datetime.now()
+            day_gap=today-dt
+            if day_gap.days > 30:
+                print('Input date is older than 30 days. Contact "opinto".')
+                return
+            if day_gap.days < 0:
+                print("Input date is later than today. Try again!")
+                return
+            
+            new_data+=f"{course_id},{stu_id},{d_input},{grade_input}\n"
+            
+    with open ('passed.txt','w') as f:
+        f.write(new_data)
+        print("""Input date is valid.
+Record added!""")
+def show_record():
+    id=input("Student ID: ")
+    with open ('students.txt','r') as f:
+        for l in f:
+            info=l.split(",")
+            if id==info[0]:
+                email=f"{info[1]}.{info[2]}@lut.fi"
+                if info[4]=="CE":
+                    m1="Computational Engineering"
+                    print(f"""Name: {info[2]}, {info[1]}
+Starting year: {info[3]}
+Major: {m1}
+Email: {email.lower()}""")
+                if info[4]=="EE":
+                    m2="Electrical Engineering"
+                    print(f"""Name: {info[2]}, {info[1]}
+Starting year: {info[3]}
+Major: {m2}
+Email: {email.lower()}""")
+                if info[4]=="ET":
+                    m3="Energy Technology"
+                    print(f"""Name: {info[2]}, {info[1]}
+Starting year: {info[3]}
+Major: {m3}
+Email: {email.lower()}""")
+                if info[4]=="ME":
+                    m4="Mechanical Engineering"
+                    print(f"""Name: {info[2]}, {info[1]}
+Starting year: {info[3]}
+Major: {m4}
+Email: {email.lower()}""")
+                if info[4]=="SE":
+                    m5="Software Engineering"
+                    print(f"""Name: {info[2]}, {info[1]}
+Starting year: {info[3]}
+Major: {m5}
+Email: {email.lower()}""")
+    print("Passed courses:")
+    count=0
+    point_sum=0
+    cre_sum=0
+    check=False
+    with open('passed.txt','r') as f:
+        for l in f:
+            stu_info=l.split(",")
+            if id == stu_info[1]:
+                check=True
+                course_id=stu_info[0]
+                point=stu_info[3]
+                point_sum+=int(stu_info[3])
+                count+=1
+                date=stu_info[2]
+                with open('courses.txt','r') as v:
+                    for i in v:
+                        course_info=i.split(",")
+                        if course_id == course_info[0]:
+                            course_name=course_info[1]
+                            course_cre=course_info[2]
+                            cre_sum+=int(course_cre)
+                            teacher_name=''
+                            for a in range(3,len(course_info)):
+                            
+                                if a!=3:
+                                    teacher_name+=", "+course_info[a]
+                                elif a==3:
+                                    teacher_name+=course_info[a]
+                    print(f"Course ID: {course_id}, Name: {course_name}, Credits: {course_cre}")
+                    print(f"Date: {date}, Teacher(s): {teacher_name}, grade: {point}")
+        print(f"Total credits: {cre_sum}, average grade: {point_sum/count}")
+        
+        if not check:
+            print("None")
+            return
+                    
+
+                                    
+                                
+                                
+                    
+                    
+                    
+        
+        
+
+while True:
+    print("""You may select one of the following:
+1) Add student
+2) Search student
+3) Search course
+4) Add course completion
+5) Show student's record
+0) Exit
+What is your selection?""")
+    choice=input()
+    if choice=="1":
+        add_student()
+    elif choice=="2":
+        search_student_information()
+    elif choice=="3":
+        search_course_information()
+    elif choice=="4":
+        add_course()
+    elif choice=="5":
+        show_record()
+    elif choice=="0":
+        break
+    else:
+        print("Invalid input. Please try again.")
